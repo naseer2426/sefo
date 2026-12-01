@@ -2,6 +2,8 @@ package client
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +15,80 @@ import (
 	"github.com/naseer2426/sefo/internal/server"
 	"github.com/naseer2426/sefo/protocol"
 )
+
+func TestOpenMigratesLegacyStateAfterIdentityValidation(t *testing.T) {
+	root := t.TempDir()
+	stateDir := filepath.Join(root, ".sefo")
+	if e := os.Mkdir(stateDir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	legacy := diskState{ServerURL: "http://example.test", VaultID: "v", Metadata: metadata{ClientID: "legacy-client", Initialized: true, Files: map[string]localFile{}}, Pending: map[string]pending{}}
+	b, e := json.Marshal(legacy)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(filepath.Join(stateDir, "state.json"), b, 0600); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = Open(context.Background(), Config{ServerURL: "http://example.test", Token: "x", VaultID: "v", LocalPath: root, ClientID: "wrong"}); e == nil {
+		t.Fatal("accepted mismatched legacy replica identity")
+	}
+	c, e := Open(context.Background(), Config{ServerURL: "http://example.test", Token: "x", VaultID: "v", LocalPath: root})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer c.Close()
+	if c.ClientID() != "legacy-client" {
+		t.Fatalf("client id = %q", c.ClientID())
+	}
+	if _, e = os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(e) {
+		t.Fatalf("legacy state was not retired: %v", e)
+	}
+}
+
+func TestMatchingRemoteTargetKeepsExistingFile(t *testing.T) {
+	s, e := server.Open(t.TempDir(), "secret")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	h := httptest.NewServer(s.Handler())
+	defer h.Close()
+	ctx := context.Background()
+	a := testReplica(t, h.URL, t.TempDir())
+	if e = a.Update(ctx, "same.md", func([]byte) ([]byte, error) { return []byte("same bytes\n"), nil }); e != nil {
+		t.Fatal(e)
+	}
+	b := testReplica(t, h.URL, t.TempDir())
+	m, e := b.getManifest(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	f := m.Files[0]
+	full := filepath.Join(b.root, "same.md")
+	if e = os.WriteFile(full, []byte("same bytes\n"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	before, e := os.Stat(full)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var v protocol.Version
+	if e = b.request(ctx, "GET", b.route("/files/"+f.ID+"?client_id="+b.cfg.ClientID+"&revision=1"), nil, &v); e != nil {
+		t.Fatal(e)
+	}
+	p := pending{Remote: true, Request: protocol.Submit{FileID: f.ID, Path: f.Path, Content: v.Content}, Response: &v, Prepared: true, Expected: v.Content, ExpectedExists: true, Target: v.Content, TargetExists: true}
+	if e = b.materializeAck(ctx, f.ID, p); e != nil {
+		t.Fatal(e)
+	}
+	after, e := os.Stat(full)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !os.SameFile(before, after) {
+		t.Fatal("matching target was replaced")
+	}
+}
 
 func testReplica(t *testing.T, url, dir string) *Client {
 	t.Helper()
@@ -58,6 +134,52 @@ func TestLostSubmitResponseThenSecondUpdate(t *testing.T) {
 	data, _, _ := b.readLocal("a.md")
 	if string(data) != "second\n" {
 		t.Fatal(string(data))
+	}
+}
+
+func TestLostTombstoneAckReplaysDurableAckIntent(t *testing.T) {
+	s, e := server.Open(t.TempDir(), "secret")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	aServer := httptest.NewServer(s.Handler())
+	defer aServer.Close()
+	ctx := context.Background()
+	a := testReplica(t, aServer.URL, t.TempDir())
+	if e = a.Update(ctx, "gone.md", func([]byte) ([]byte, error) { return []byte("old\n"), nil }); e != nil {
+		t.Fatal(e)
+	}
+	if e = a.Delete(ctx, "gone.md"); e != nil {
+		t.Fatal(e)
+	}
+	var drop atomic.Bool
+	drop.Store(true)
+	bServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/vaults/v/ack" && drop.Swap(false) {
+			rec := httptest.NewRecorder()
+			s.Handler().ServeHTTP(rec, r)
+			if rec.Code < 200 || rec.Code >= 300 {
+				t.Errorf("inner ack: %d %s", rec.Code, rec.Body.String())
+			}
+			http.Error(w, "lost ack response", http.StatusBadGateway)
+			return
+		}
+		s.Handler().ServeHTTP(w, r)
+	}))
+	defer bServer.Close()
+	b := testReplica(t, bServer.URL, t.TempDir())
+	if _, e = b.Sync(ctx); e == nil {
+		t.Fatal("expected simulated ACK response loss")
+	}
+	if len(b.state.Pending) == 0 {
+		t.Fatal("lost ACK intent was not retained")
+	}
+	if _, e = b.Sync(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if len(b.state.Pending) != 0 {
+		t.Fatal("ACK intent was not cleared after replay")
 	}
 }
 func TestRemoteApplyJournalSurvivesCrashBeforeMetadata(t *testing.T) {
@@ -120,6 +242,35 @@ func TestJournalOverflowDoesNotAcknowledgeUnseenRescan(t *testing.T) {
 	changes := c.AppliedChanges()
 	if len(changes) == 0 || changes[0].Action != "rescan" {
 		t.Fatal("lost rescan")
+	}
+}
+
+func TestFailedIndexAcknowledgementRemainsVisible(t *testing.T) {
+	failSync := false
+	ops := defaultStateStoreIO
+	ops.sync = func(f *os.File) error {
+		if failSync {
+			return errors.New("injected sync failure")
+		}
+		return f.Sync()
+	}
+	state := diskState{Metadata: metadata{ClientID: "client", Files: map[string]localFile{}}, Pending: map[string]pending{}}
+	store, e := installStateStoreWithIO(t.TempDir(), state, ops)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer store.Close()
+	c := &Client{store: store, state: state}
+	c.recordChangeLocked(Change{Path: "a.md", Action: "update"})
+	if e = store.Save(c.state); e != nil {
+		t.Fatal(e)
+	}
+	failSync = true
+	if e = c.AcknowledgeThrough(c.state.NextChange); e == nil {
+		t.Fatal("expected failed durable acknowledgement")
+	}
+	if got := c.ChangesSince(0); len(got) != 1 {
+		t.Fatalf("failed acknowledgement hid durable event: %#v", got)
 	}
 }
 func TestRunWatchesLocalFilesAndCancelsPromptly(t *testing.T) {

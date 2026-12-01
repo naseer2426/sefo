@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -60,6 +61,9 @@ func (c *Client) AppliedChanges() []Change {
 func (c *Client) AcknowledgeChanges(count int) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.storeErr != nil {
+		return c.storeErr
+	}
 	if c.readGeneration != c.state.Generation {
 		return errors.New("change journal reset: read changes again")
 	}
@@ -69,8 +73,16 @@ func (c *Client) AcknowledgeChanges(count int) error {
 	if count < 0 || count > len(c.state.Applied) {
 		return errors.New("invalid applied change checkpoint")
 	}
-	c.state.Applied = append([]Change(nil), c.state.Applied[count:]...)
-	return c.persistLocked()
+	if count == 0 {
+		return nil
+	}
+	old := c.state.Applied
+	c.state.Applied = append([]Change(nil), old[count:]...)
+	if e := c.persistLocked(); e != nil {
+		c.state.Applied = old
+		return e
+	}
+	return nil
 }
 
 type metadata struct {
@@ -87,6 +99,7 @@ type localFile struct {
 }
 type pending struct {
 	Request        protocol.Submit   `json:"request"`
+	AckRevision    int64             `json:"ack_revision,omitempty"`
 	Response       *protocol.Version `json:"response,omitempty"`
 	LocalAfter     []byte            `json:"local_after,omitempty"`
 	HasLocalAfter  bool              `json:"has_local_after,omitempty"`
@@ -112,6 +125,9 @@ type Client struct {
 	cfg             Config
 	root, statePath string
 	state           diskState
+	store           *stateStore
+	storeErr        error
+	dirty           bool
 	http            *http.Client
 	mu              sync.Mutex
 	closed          bool
@@ -139,7 +155,7 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = os.MkdirAll(root, 0700); err != nil {
+	if err = mkdirAllDurable(root, 0700); err != nil {
 		return nil, err
 	}
 	root, err = filepath.EvalSymlinks(root)
@@ -152,7 +168,7 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 			return nil, errors.New("unsafe .sefo state directory")
 		}
 	} else if os.IsNotExist(e) {
-		if e = os.Mkdir(stateDir, 0700); e != nil && !os.IsExist(e) {
+		if e = mkdirAllDurable(stateDir, 0700); e != nil {
 			return nil, e
 		}
 	} else {
@@ -164,10 +180,39 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 	}
 	c := &Client{cfg: cfg, root: root, statePath: filepath.Join(stateDir, "state.json"), http: &http.Client{Timeout: 60 * time.Second}, notifications: make(chan struct{}, 1)}
 	c.state = diskState{ServerURL: strings.TrimRight(cfg.ServerURL, "/"), VaultID: cfg.VaultID, Metadata: metadata{ClientID: cfg.ClientID, Files: map[string]localFile{}}, Pending: map[string]pending{}}
-	if b, e := os.ReadFile(c.statePath); e == nil {
-		if e = json.Unmarshal(b, &c.state); e != nil {
-			return nil, fmt.Errorf("read client state: %w", e)
+	var store *stateStore
+	var recovered *diskState
+	legacyPath := filepath.Join(stateDir, "state.json")
+	_, markerErr := os.Lstat(filepath.Join(stateDir, "state.marker"))
+	_, slot0Err := os.Lstat(filepath.Join(stateDir, "state.0"))
+	_, slot1Err := os.Lstat(filepath.Join(stateDir, "state.1"))
+	for _, statErr := range []error{markerErr, slot0Err, slot1Err} {
+		if statErr != nil && !os.IsNotExist(statErr) {
+			return nil, statErr
 		}
+	}
+	hasStoreArtifacts := markerErr == nil || slot0Err == nil || slot1Err == nil
+	if _, le := os.Lstat(legacyPath); le == nil && !hasStoreArtifacts {
+		b, re := readStateArtifact(legacyPath, maxStateFrame-stateHeaderSize)
+		if re != nil {
+			return nil, re
+		}
+		var legacy diskState
+		if re = json.Unmarshal(b, &legacy); re != nil {
+			return nil, fmt.Errorf("read client state: %w", re)
+		}
+		recovered = &legacy
+	} else if le != nil && !os.IsNotExist(le) {
+		return nil, le
+	} else {
+		store, recovered, e = openStateStore(stateDir)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if recovered != nil {
+		c.store = store
+		c.state = *recovered
 		if c.state.Metadata.Files == nil {
 			c.state.Metadata.Files = map[string]localFile{}
 		}
@@ -175,14 +220,24 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 			c.state.Pending = map[string]pending{}
 		}
 		if requestedClientID != "" && requestedClientID != c.state.Metadata.ClientID {
+			if store != nil {
+				_ = store.Close()
+			}
 			return nil, errors.New("ClientID does not match existing replica")
 		}
 		if c.state.ServerURL != "" && (c.state.ServerURL != strings.TrimRight(cfg.ServerURL, "/") || c.state.VaultID != cfg.VaultID) {
+			if store != nil {
+				_ = store.Close()
+			}
 			return nil, errors.New("replica is bound to a different server or vault")
 		}
 		c.cfg.ClientID = c.state.Metadata.ClientID
-	} else if !os.IsNotExist(e) {
-		return nil, e
+		if store == nil {
+			c.store, err = installStateStore(stateDir, c.state)
+			if err != nil {
+				return nil, err
+			}
+		}
 	} else {
 		if requestedClientID == "" {
 			cfg.ClientID, err = randomID()
@@ -211,11 +266,15 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 				}
 			}
 		}
-		if err = c.persist(); err != nil {
+		c.store, err = installStateStore(stateDir, c.state)
+		if err != nil {
 			return nil, err
 		}
 	}
 	if err := ctx.Err(); err != nil {
+		if c.store != nil {
+			_ = c.store.Close()
+		}
 		return nil, err
 	}
 	return c, nil
@@ -232,6 +291,9 @@ func (c *Client) Sync(ctx context.Context) ([]Change, error) {
 	c.mu.Unlock()
 	if err := c.sync(ctx); err != nil {
 		return c.changesSince(before), err
+	}
+	if e := c.checkOpen(); e != nil {
+		return nil, e
 	}
 	return c.changesSince(before), nil
 }
@@ -254,6 +316,9 @@ func (c *Client) ChangesSince(checkpoint int64) []Change { return c.changesSince
 func (c *Client) AcknowledgeThrough(checkpoint int64) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.storeErr != nil {
+		return c.storeErr
+	}
 	if checkpoint > c.state.NextChange {
 		return errors.New("future checkpoint")
 	}
@@ -261,8 +326,16 @@ func (c *Client) AcknowledgeThrough(checkpoint int64) error {
 	for i < len(c.state.Applied) && c.state.Applied[i].Checkpoint <= checkpoint {
 		i++
 	}
-	c.state.Applied = append([]Change(nil), c.state.Applied[i:]...)
-	return c.persistLocked()
+	if i == 0 {
+		return nil
+	}
+	old := c.state.Applied
+	c.state.Applied = append([]Change(nil), old[i:]...)
+	if e := c.persistLocked(); e != nil {
+		c.state.Applied = old
+		return e
+	}
+	return nil
 }
 func (c *Client) recordChangeLocked(change Change) {
 	if c.notifications != nil {
@@ -365,7 +438,18 @@ func (c *Client) sync(ctx context.Context) error {
 			err = c.persistLocked()
 		}
 		c.mu.Unlock()
-		if err != nil || !m.More {
+		if err != nil {
+			return err
+		}
+		if !m.More {
+			if e := c.checkOpen(); e != nil {
+				return e
+			}
+			c.mu.Lock()
+			if c.dirty {
+				err = c.persistLocked()
+			}
+			c.mu.Unlock()
 			return err
 		}
 	}
@@ -382,6 +466,9 @@ func (c *Client) Flush(ctx context.Context) error {
 func (c *Client) DiffRemote(ctx context.Context) ([]Change, error) {
 	c.applyMu.Lock()
 	defer c.applyMu.Unlock()
+	if e := c.checkOpen(); e != nil {
+		return nil, e
+	}
 	var m protocol.Manifest
 	e := c.request(ctx, "GET", c.route("/manifest?client_id="+url.QueryEscape(c.cfg.ClientID)+"&preview=true"), nil, &m)
 	if e != nil {
@@ -559,7 +646,7 @@ func (c *Client) Mutate(ctx context.Context, path string, fn func([]byte, bool) 
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(filepath.Dir(full), 0700); err != nil {
+	if err = mkdirAllDurable(filepath.Dir(full), 0700); err != nil {
 		return err
 	}
 	if err = atomicWrite(full, next, 0600); err != nil {
@@ -568,7 +655,10 @@ func (c *Client) Mutate(ctx context.Context, path string, fn func([]byte, bool) 
 	if err = c.recover(ctx); err != nil {
 		return err
 	}
-	return c.importLocal(ctx)
+	if err = c.importLocal(ctx); err != nil {
+		return err
+	}
+	return c.flushDirty()
 }
 func excluded(rel string) bool {
 	for _, part := range strings.Split(rel, "/") {
@@ -583,8 +673,32 @@ func (c *Client) Close() error {
 	defer c.applyMu.Unlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.storeErr != nil {
+		c.closed = true
+		if c.store != nil {
+			return errors.Join(c.storeErr, c.store.Close())
+		}
+		return c.storeErr
+	}
 	c.closed = true
-	return c.persistLocked()
+	if c.dirty {
+		if e := c.persistLocked(); e != nil {
+			return e
+		}
+	}
+	if e := c.store.Close(); e != nil {
+		c.storeErr = e
+		return e
+	}
+	return nil
+}
+func (c *Client) flushDirty() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.dirty {
+		return c.persistLocked()
+	}
+	return c.storeErr
 }
 
 func (c *Client) importLocal(ctx context.Context) error { // scan is intentionally conservative: only initialized paths can become tombstones.
@@ -623,6 +737,23 @@ func (c *Client) importLocal(ctx context.Context) error { // scan is intentional
 		return err
 	}
 	seen := map[string]bool{}
+	c.mu.Lock()
+	byPath := make(map[string]string, len(c.state.Metadata.Files))
+	byHash := make(map[string][]string)
+	for fid, lf := range c.state.Metadata.Files {
+		priorID := byPath[lf.Path]
+		prior := c.state.Metadata.Files[priorID]
+		if priorID == "" || (!lf.Deleted && prior.Deleted) || (lf.Deleted == prior.Deleted && (lf.Revision > prior.Revision || lf.Revision == prior.Revision && fid < priorID)) {
+			byPath[lf.Path] = fid
+		}
+		if !lf.Deleted {
+			byHash[lf.Hash] = append(byHash[lf.Hash], fid)
+		}
+	}
+	for h := range byHash {
+		sort.Strings(byHash[h])
+	}
+	c.mu.Unlock()
 	for _, p := range paths {
 		seen[p] = true
 		full, _ := c.localPath(p, false)
@@ -630,22 +761,17 @@ func (c *Client) importLocal(ctx context.Context) error { // scan is intentional
 		if e != nil {
 			return e
 		}
+		id := byPath[p]
 		c.mu.Lock()
-		var id string
-		var old localFile
-		for fid, l := range c.state.Metadata.Files {
-			if l.Path == p && (id == "" || (!l.Deleted && old.Deleted) || l.Deleted == old.Deleted && l.Revision > old.Revision) {
-				id = fid
-				old = l
-			}
-		}
+		old := c.state.Metadata.Files[id]
 		c.mu.Unlock()
 		h := hash(b)
 		if id == "" { // Recognize an external move when its contents are unchanged.
-			c.mu.Lock()
 			renameID := ""
-			for fid, l := range c.state.Metadata.Files {
-				if l.Deleted || l.Hash != h || l.Path == p {
+			c.mu.Lock()
+			for _, fid := range byHash[h] {
+				l := c.state.Metadata.Files[fid]
+				if l.Path == p {
 					continue
 				}
 				oldPath, e := c.localPath(l.Path, false)
@@ -716,8 +842,35 @@ func (c *Client) submitLocalID(ctx context.Context, id string, path string, b []
 			l = v
 		}
 	}
+	if id != "" {
+		if _, hasPending := c.state.Pending[id]; hasPending {
+			c.mu.Unlock()
+			if e := c.recoverOne(ctx, id); e != nil {
+				return e
+			}
+			current, exists, e := c.readLocal(path)
+			if e != nil {
+				return e
+			}
+			if exists == deleted {
+				return c.submitLocalID(ctx, id, path, current, !exists)
+			}
+			c.mu.Lock()
+			latest := c.state.Metadata.Files[id]
+			c.mu.Unlock()
+			if latest.Path == path && latest.Deleted == deleted && (deleted || latest.Hash == hash(current)) {
+				return nil
+			}
+			return c.submitLocalID(ctx, id, path, current, !exists)
+		}
+	}
 	if id == "" {
-		id, _ = randomID()
+		var e error
+		id, e = randomID()
+		if e != nil {
+			c.mu.Unlock()
+			return e
+		}
 	}
 	l.Sequence++
 	req := protocol.Submit{ClientID: c.cfg.ClientID, Sequence: l.Sequence, FileID: id, BaseRevision: l.Revision, Path: path, Content: append([]byte(nil), b...), Deleted: deleted}
@@ -758,19 +911,22 @@ func (c *Client) recoverOne(ctx context.Context, id string) error {
 	if !ok {
 		return nil
 	}
+	if p.AckRevision > 0 {
+		if e := c.ack(ctx, id, p.AckRevision); e != nil {
+			return e
+		}
+		c.mu.Lock()
+		delete(c.state.Pending, id)
+		c.dirty = true
+		c.mu.Unlock()
+		return nil
+	}
 	if p.Response == nil {
 		var v protocol.Version
 		if e := c.request(ctx, "POST", "/v1/vaults/"+url.PathEscape(c.cfg.VaultID)+"/submit", p.Request, &v); e != nil {
 			return e
 		}
 		p.Response = &v
-		c.mu.Lock()
-		c.state.Pending[id] = p
-		e := c.persistLocked()
-		c.mu.Unlock()
-		if e != nil {
-			return e
-		}
 	}
 	return c.materializeAck(ctx, id, p)
 }
@@ -830,6 +986,7 @@ func (c *Client) materializeAck(ctx context.Context, id string, p pending) error
 			}
 		}
 		if !p.Prepared {
+			p.Response = &v
 			p.Expected = append([]byte(nil), current...)
 			p.ExpectedExists = exists
 			p.Target = append([]byte(nil), v.Content...)
@@ -892,11 +1049,31 @@ func (c *Client) materializeAck(ctx context.Context, id string, p pending) error
 			}
 		}
 		if p.TargetExists {
-			if e = atomicWrite(full, p.Target, 0600); e != nil {
+			// A matching destination still needs a file barrier before Applied is
+			// durable, but replacing it would add needless data and namespace work.
+			if current, exists, re := c.readLocal(v.Path); re != nil {
+				return re
+			} else if same(current, exists, p.Target, true) {
+				f, re := os.Open(full)
+				if re != nil {
+					return re
+				}
+				re = f.Sync()
+				ce := f.Close()
+				if re != nil {
+					return re
+				}
+				if ce != nil {
+					return ce
+				}
+				if re = syncDirectory(filepath.Dir(full)); re != nil {
+					return re
+				}
+			} else if e = atomicWrite(full, p.Target, 0600); e != nil {
 				return e
 			}
 		} else {
-			if e = os.Remove(full); e != nil && !os.IsNotExist(e) {
+			if e = removeDurable(full); e != nil {
 				return e
 			}
 		}
@@ -909,8 +1086,8 @@ func (c *Client) materializeAck(ctx context.Context, id string, p pending) error
 			if e != nil {
 				return e
 			}
-			if same(b, ex, p.Expected, p.ExpectedExists) {
-				if e = os.Remove(old); e != nil && !os.IsNotExist(e) {
+			if !ex || same(b, ex, p.Expected, p.ExpectedExists) {
+				if e = removeDurable(old); e != nil {
 					return e
 				}
 			}
@@ -932,9 +1109,11 @@ func (c *Client) materializeAck(ctx context.Context, id string, p pending) error
 	}
 	c.mu.Lock()
 	delete(c.state.Pending, id)
-	e := c.persistLocked()
+	// The Applied record is already durable. Defer cleanup to the next required
+	// checkpoint, so ACK does not force another metadata barrier.
+	c.dirty = true
 	c.mu.Unlock()
-	return e
+	return nil
 }
 func (c *Client) applyRemote(ctx context.Context, f protocol.File) error {
 	c.mu.Lock()
@@ -947,14 +1126,15 @@ func (c *Client) applyRemote(ctx context.Context, f protocol.File) error {
 		return nil
 	}
 	if !known && f.Deleted {
-		if e := c.ack(ctx, f.ID, f.Revision); e != nil {
-			return e
-		}
 		c.mu.Lock()
 		c.state.Metadata.Files[f.ID] = localFile{Path: f.Path, Revision: f.Revision, Hash: f.Hash, Deleted: true}
+		c.state.Pending[f.ID] = pending{Request: protocol.Submit{FileID: f.ID, Path: f.Path}, AckRevision: f.Revision}
 		e := c.persistLocked()
 		c.mu.Unlock()
-		return e
+		if e != nil {
+			return e
+		}
+		return c.recoverOne(ctx, f.ID)
 	}
 
 	source := f.Path
@@ -980,9 +1160,6 @@ func (c *Client) applyRemote(ctx context.Context, f protocol.File) error {
 		return e
 	}
 	p := pending{Remote: true, Request: protocol.Submit{FileID: f.ID, Path: source, Content: before, Deleted: !exists}, Response: &v}
-	if e = c.savePending(f.ID, p); e != nil {
-		return e
-	}
 	return c.materializeAck(ctx, f.ID, p)
 }
 
@@ -992,6 +1169,9 @@ func (c *Client) getManifest(ctx context.Context) (protocol.Manifest, error) {
 	return m, e
 }
 func (c *Client) request(ctx context.Context, method, path string, in, out any) error {
+	if e := c.checkOpen(); e != nil {
+		return e
+	}
 	var b io.Reader
 	if in != nil {
 		x, e := json.Marshal(in)
@@ -1019,9 +1199,12 @@ func (c *Client) request(ctx context.Context, method, path string, in, out any) 
 		return fmt.Errorf("server %s: %s", res.Status, strings.TrimSpace(string(data)))
 	}
 	if out != nil {
-		return json.NewDecoder(res.Body).Decode(out)
+		if e := json.NewDecoder(res.Body).Decode(out); e != nil {
+			return e
+		}
+		return c.checkOpen()
 	}
-	return nil
+	return c.checkOpen()
 }
 func (c *Client) waitHint(ctx context.Context) error {
 	u, e := url.Parse(strings.TrimRight(c.cfg.ServerURL, "/"))
@@ -1092,20 +1275,27 @@ func (c *Client) localPath(rel string, createParents bool) (string, error) {
 }
 func (c *Client) persist() error { c.mu.Lock(); defer c.mu.Unlock(); return c.persistLocked() }
 func (c *Client) persistLocked() error {
-	if e := os.MkdirAll(filepath.Dir(c.statePath), 0700); e != nil {
+	if c.storeErr != nil {
+		return c.storeErr
+	}
+	if c.store == nil {
+		return errors.New("client state store is not installed")
+	}
+	if e := c.store.Save(c.state); e != nil {
+		c.storeErr = e
 		return e
 	}
-	b, e := json.Marshal(c.state)
-	if e != nil {
-		return e
-	}
-	return atomicWrite(c.statePath, b, 0600)
+	c.dirty = false
+	return nil
 }
 func (c *Client) checkOpen() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
 		return errors.New("client is closed")
+	}
+	if c.storeErr != nil {
+		return c.storeErr
 	}
 	return nil
 }
@@ -1144,7 +1334,7 @@ func within(root, path string) bool {
 	return e == nil && r != ".." && !strings.HasPrefix(r, ".."+string(os.PathSeparator))
 }
 func atomicWrite(path string, b []byte, mode os.FileMode) error {
-	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
+	if e := mkdirAllDurable(filepath.Dir(path), 0700); e != nil {
 		return e
 	}
 	f, e := os.CreateTemp(filepath.Dir(path), ".sefo-tmp-")
@@ -1171,10 +1361,43 @@ func atomicWrite(path string, b []byte, mode os.FileMode) error {
 	if e = os.Rename(name, path); e != nil {
 		return e
 	}
-	d, e := os.Open(filepath.Dir(path))
-	if e == nil {
-		_ = d.Sync()
-		_ = d.Close()
+	return syncDirectory(filepath.Dir(path))
+}
+func syncDirectory(path string) error {
+	d, e := os.Open(path)
+	if e != nil {
+		return e
+	}
+	e = d.Sync()
+	ce := d.Close()
+	if e != nil {
+		return e
+	}
+	return ce
+}
+func mkdirAllDurable(path string, mode os.FileMode) error {
+	path = filepath.Clean(path)
+	var missing []string
+	for p := path; ; p = filepath.Dir(p) {
+		_, e := os.Stat(p)
+		if e == nil {
+			break
+		}
+		if !os.IsNotExist(e) {
+			return e
+		}
+		missing = append(missing, p)
+		if filepath.Dir(p) == p {
+			return e
+		}
+	}
+	for i := len(missing) - 1; i >= 0; i-- {
+		if e := os.Mkdir(missing[i], mode); e != nil && !os.IsExist(e) {
+			return e
+		}
+		if e := syncDirectory(filepath.Dir(missing[i])); e != nil {
+			return e
+		}
 	}
 	return nil
 }
@@ -1221,12 +1444,48 @@ func (c *Client) Delete(ctx context.Context, path string) error {
 	if e = os.Remove(full); e != nil {
 		return e
 	}
+	if e = syncDirectory(filepath.Dir(full)); e != nil {
+		return e
+	}
 	if e = c.recover(ctx); e != nil {
 		return e
 	}
-	return c.importLocal(ctx)
+	if e = c.importLocal(ctx); e != nil {
+		return e
+	}
+	return c.flushDirty()
 }
 
 // Notifications is a coalescing hint; read ChangesSince for durable changes.
 func (c *Client) Notifications() <-chan struct{} { return c.notifications }
 func (c *Client) ClientID() string               { return c.cfg.ClientID }
+
+// Retrying an unlink must also persist absence when the name is already gone.
+func removeDurable(p string) error { return removeDurableWithSync(p, syncDirectory) }
+func removeDurableWithSync(p string, syncParent func(string) error) error {
+	e := os.Remove(p)
+	if e != nil && !os.IsNotExist(e) {
+		return e
+	}
+	return syncExistingParentWithSync(filepath.Dir(p), syncParent)
+}
+func syncExistingParent(p string) error { return syncExistingParentWithSync(p, syncDirectory) }
+func syncExistingParentWithSync(p string, syncParent func(string) error) error {
+	for {
+		fi, e := os.Stat(p)
+		if e == nil {
+			if !fi.IsDir() {
+				return errors.New("deletion parent is not a directory")
+			}
+			return syncParent(p)
+		}
+		if !os.IsNotExist(e) {
+			return e
+		}
+		next := filepath.Dir(p)
+		if next == p {
+			return e
+		}
+		p = next
+	}
+}
