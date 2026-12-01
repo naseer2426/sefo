@@ -1,0 +1,213 @@
+{
+  "date": "2026-12-01",
+  "source_commit": "55cb340afe28e55ed323cb295ed9ad6022f95932",
+  "benchmark_config": {
+    "files": 100,
+    "size_bytes": 8192,
+    "edits": 20,
+    "repetitions": 3
+  },
+  "corrected_config_results": {
+    "client-fsync-omitted": {
+      "samples": 12,
+      "p50_p95_ms": {
+        "hot-file/sefo": {
+          "p50_ms": 99.943,
+          "p95_ms": 185.303
+        },
+        "hot-file/git": {
+          "p50_ms": 42.196,
+          "p95_ms": 48.341
+        },
+        "round-robin/sefo": {
+          "p50_ms": 102.787,
+          "p95_ms": 214.618
+        },
+        "round-robin/git": {
+          "p50_ms": 46.385,
+          "p95_ms": 51.157
+        }
+      }
+    },
+    "both-fsync-omitted-and-synchronous-off": {
+      "samples": 12,
+      "p50_p95_ms": {
+        "hot-file/sefo": {
+          "p50_ms": 24.61,
+          "p95_ms": 29.816
+        },
+        "hot-file/git": {
+          "p50_ms": 42.959,
+          "p95_ms": 46.652
+        },
+        "round-robin/sefo": {
+          "p50_ms": 29.123,
+          "p95_ms": 31.677
+        },
+        "round-robin/git": {
+          "p50_ms": 44.652,
+          "p95_ms": 48.866
+        }
+      }
+    }
+  },
+  "overlay_manifest_replacements": {
+    "client-fsync-omitted": {
+      "client/client.go": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        },
+        {
+          "replacement": "d.Sync() -> nil",
+          "occurrences": 1
+        }
+      ],
+      "client/state_store.go": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        }
+      ]
+    },
+    "both-fsync-omitted-and-synchronous-off": {
+      "client/client.go": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        },
+        {
+          "replacement": "d.Sync() -> nil",
+          "occurrences": 1
+        }
+      ],
+      "client/state_store.go": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        }
+      ],
+      "internal/server/server.go": [
+        {
+          "replacement": "synchronous(FULL) -> synchronous(OFF)",
+          "occurrences": 1
+        }
+      ]
+    }
+  },
+  "sync_method_preserved": "func (c *Client) Sync(ctx context.Context) ([]Change, error) remains present in client/client.go",
+  "profile": {
+    "binary": "/tmp/sefo-profile-diagnostic-corrected",
+    "trace_directory": "/tmp/sefo-profile-diagnostic-corrected-output",
+    "files": 100,
+    "size_bytes": 8192,
+    "warm_edits": 5,
+    "warm_client_fsync_fdatasync_counts_by_edit": {
+      "client_state_file_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "client_directory_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "client_note_file_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "note_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "other_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdatasync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "warm_server_fsync_fdatasync_counts_by_edit": {
+      "sqlite_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "sqlite_fdatasync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "other_fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fsync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdatasync": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "full_server_trace_residuals": [
+      {
+        "path": "sefo.db-journal",
+        "calls": 2,
+        "classification": "SQLite journal fsync before warm windows during enrollment/initial clone"
+      },
+      {
+        "path": "sefo.db",
+        "calls": 1,
+        "classification": "SQLite database fsync before warm windows during enrollment/initial clone"
+      },
+      {
+        "path": "server directory",
+        "calls": 1,
+        "classification": "directory fsync before warm windows during enrollment/initial clone"
+      }
+    ]
+  },
+  "formal_profile_note": "The existing unmodified-source profile was built without the overlay; its client fsync counts remain expected and are not evidence about the both-off profile.",
+  "durability": "Unsafe diagnostic only; skipped flushes remove sudden-power-loss guarantees and are not equivalent reliability."
+}

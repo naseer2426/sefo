@@ -1,0 +1,674 @@
+{
+  "GeneratedAt": "2026-12-01T09:59:05.847851564Z",
+  "GitVersion": "git version 2.43.0",
+  "CPU": "AMD Ryzen 5 3600 6-Core Processor",
+  "Filesystem": "type=0xef53",
+  "GoVersion": "go1.24.0",
+  "OS": "linux",
+  "Arch": "amd64",
+  "Config": {
+    "Files": 100,
+    "Size": 8192,
+    "Edits": 20,
+    "Repetitions": 3
+  },
+  "Notes": [
+    "Localhost HTTP only; this does not model WAN/mobile latency or notification-driven background runs.",
+    "Sefo Sync is invoked explicitly on both replicas after every edit. Initial enrollment/clone is timed separately.",
+    "Git performs one commit and push per edit, with a pull on the receiver; automatic GC is disabled and explicit GC is measured after edits.",
+    "Each trial is a fresh process. PeakClientRSSBytes is kernel process high-water RSS for the Go harness and two clients; GitChildPeakRSSBytes is the largest Git command high-water RSS. Sefo server runs separately. These are not a like-for-like persistent-client RAM comparison.",
+    "Client disk totals both replicas, separating note payload from metadata (.sefo or .git). Logical bytes count regular files; allocated bytes include directories. Git clone --no-local prevents remote object hardlinks. Sefo server storage is separate.",
+    "Filesystem and durability behavior differ: client/server writes and Git operations have different fsync semantics. Post-GC Git still retains complete reachable history.",
+    "Each revision toggles one checkbox byte, using Gray-code states of 64 tasks per 8 KiB note. Other content is stable. Corpus is synthetic; localhost results do not establish production-scale performance."
+  ],
+  "Samples": [
+    {
+      "Scenario": "hot-file",
+      "Tool": "sefo",
+      "Repetition": 1,
+      "InitialCloneMillis": 194.916,
+      "InitialSeedSyncMillis": 301.879,
+      "LatencyMillis": [
+        30.099,
+        26.47,
+        24.61,
+        25.67,
+        27.937,
+        24.285,
+        27.686,
+        30.825,
+        23.364,
+        31.306,
+        30.699,
+        30.11,
+        21.302,
+        24.61,
+        18.153,
+        17.587,
+        21.214,
+        19.522,
+        22.185,
+        20.381
+      ],
+      "LatencySummary": {
+        "P50Millis": 24.61,
+        "P95Millis": 30.825,
+        "MeanMillis": 24.900750000000002
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16814080,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "hot-file",
+      "Tool": "git",
+      "Repetition": 1,
+      "InitialCloneMillis": 103.36,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        50.101,
+        42.679,
+        46.652,
+        42.756,
+        42.637,
+        42.156,
+        44.626,
+        44.987,
+        42.959,
+        44.894,
+        43.491,
+        43.581,
+        45.151,
+        45.535,
+        41.242,
+        40.927,
+        41.396,
+        39.873,
+        42.233,
+        41.217
+      ],
+      "LatencySummary": {
+        "P50Millis": 42.959,
+        "P95Millis": 46.652,
+        "MeanMillis": 43.454649999999994
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1277315,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 3018752
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1009908,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1323008
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13676544,
+      "GitChildPeakRSSBytes": 7081984
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "sefo",
+      "Repetition": 1,
+      "InitialCloneMillis": 202.413,
+      "InitialSeedSyncMillis": 267.443,
+      "LatencyMillis": [
+        28.053,
+        26.65,
+        24.152,
+        26.818,
+        29.481,
+        27.593,
+        28.484,
+        24.979,
+        16.878,
+        17.635,
+        18.219,
+        21.112,
+        32.633,
+        31.671,
+        29.086,
+        23.441,
+        28.085,
+        27.828,
+        25.466,
+        28.455
+      ],
+      "LatencySummary": {
+        "P50Millis": 27.593,
+        "P95Millis": 31.671,
+        "MeanMillis": 25.835949999999997
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16506880,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "git",
+      "Repetition": 1,
+      "InitialCloneMillis": 88.946,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        49.677,
+        43.243,
+        42.037,
+        46.124,
+        43.221,
+        42.79,
+        43.176,
+        42.825,
+        44.631,
+        45.93,
+        44.29,
+        43.425,
+        45.09,
+        46.373,
+        43.786,
+        45.247,
+        47.095,
+        41.709,
+        40.039,
+        40.79
+      ],
+      "LatencySummary": {
+        "P50Millis": 43.786,
+        "P95Millis": 47.095,
+        "MeanMillis": 44.0749
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1276855,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 2998272
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1016582,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1323008
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13869056,
+      "GitChildPeakRSSBytes": 7479296
+    },
+    {
+      "Scenario": "hot-file",
+      "Tool": "sefo",
+      "Repetition": 2,
+      "InitialCloneMillis": 130.094,
+      "InitialSeedSyncMillis": 228.006,
+      "LatencyMillis": [
+        19.549,
+        17.906,
+        27.069,
+        29.413,
+        29.702,
+        25.32,
+        27.159,
+        29.816,
+        28.757,
+        29.43,
+        28.185,
+        29.085,
+        27.888,
+        28.857,
+        28.794,
+        28.518,
+        27.363,
+        28.991,
+        29.371,
+        29.823
+      ],
+      "LatencySummary": {
+        "P50Millis": 28.794,
+        "P95Millis": 29.816,
+        "MeanMillis": 27.549799999999998
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16486400,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "hot-file",
+      "Tool": "git",
+      "Repetition": 2,
+      "InitialCloneMillis": 101.296,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        51.512,
+        45.086,
+        41.419,
+        45.409,
+        41.197,
+        43.655,
+        42.094,
+        43.237,
+        42.762,
+        43.845,
+        44.567,
+        44.434,
+        45.26,
+        44.646,
+        44.351,
+        43.947,
+        43.022,
+        43.68,
+        43.729,
+        46.18
+      ],
+      "LatencySummary": {
+        "P50Millis": 43.947,
+        "P95Millis": 46.18,
+        "MeanMillis": 44.2016
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1277310,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 3035136
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1009907,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1323008
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13938688,
+      "GitChildPeakRSSBytes": 6594560
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "sefo",
+      "Repetition": 2,
+      "InitialCloneMillis": 173.255,
+      "InitialSeedSyncMillis": 295.116,
+      "LatencyMillis": [
+        24.876,
+        30.705,
+        30.165,
+        30.675,
+        31.046,
+        21.886,
+        23.976,
+        29.123,
+        28.641,
+        27.947,
+        29.622,
+        28.065,
+        29.145,
+        28.584,
+        30.999,
+        34.211,
+        31.677,
+        24.325,
+        26.057,
+        27.696
+      ],
+      "LatencySummary": {
+        "P50Millis": 29.123,
+        "P95Millis": 31.677,
+        "MeanMillis": 28.47105
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16429056,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "git",
+      "Repetition": 2,
+      "InitialCloneMillis": 109.918,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        52.788,
+        41.59,
+        42.753,
+        43.352,
+        46.091,
+        42.079,
+        44.652,
+        48.838,
+        44.854,
+        44.45,
+        43.194,
+        43.748,
+        43.495,
+        44.367,
+        45.692,
+        44.594,
+        46.705,
+        48.866,
+        46.504,
+        45.677
+      ],
+      "LatencySummary": {
+        "P50Millis": 44.652,
+        "P95Millis": 48.866,
+        "MeanMillis": 45.21445000000001
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1276837,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 3002368
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1016710,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1323008
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13664256,
+      "GitChildPeakRSSBytes": 7528448
+    },
+    {
+      "Scenario": "hot-file",
+      "Tool": "sefo",
+      "Repetition": 3,
+      "InitialCloneMillis": 130.616,
+      "InitialSeedSyncMillis": 231.085,
+      "LatencyMillis": [
+        18.331,
+        17.162,
+        18.69,
+        16.752,
+        17.539,
+        19.064,
+        18.398,
+        22.024,
+        20.255,
+        19.834,
+        17.521,
+        21.637,
+        21.523,
+        20.995,
+        18.842,
+        29.131,
+        23.443,
+        24.669,
+        19.703,
+        22.429
+      ],
+      "LatencySummary": {
+        "P50Millis": 19.834,
+        "P95Millis": 24.669,
+        "MeanMillis": 20.397100000000002
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213388,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16728064,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "hot-file",
+      "Tool": "git",
+      "Repetition": 3,
+      "InitialCloneMillis": 108.08,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        51.078,
+        49.23,
+        47.072,
+        47.573,
+        48.768,
+        43.963,
+        39.496,
+        40.067,
+        40.064,
+        39.414,
+        40.76,
+        40.143,
+        40.621,
+        40.789,
+        40.472,
+        40.33,
+        41.249,
+        40.087,
+        41.349,
+        42.578
+      ],
+      "LatencySummary": {
+        "P50Millis": 40.789,
+        "P95Millis": 49.23,
+        "MeanMillis": 42.75515
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1277301,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 2994176
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1014333,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1327104
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13803520,
+      "GitChildPeakRSSBytes": 7393280
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "sefo",
+      "Repetition": 3,
+      "InitialCloneMillis": 181.443,
+      "InitialSeedSyncMillis": 275.495,
+      "LatencyMillis": [
+        17.531,
+        16.986,
+        18.588,
+        24.798,
+        29.612,
+        29.688,
+        29.002,
+        30.243,
+        29.21,
+        29.519,
+        28.346,
+        29.427,
+        26.271,
+        33.591,
+        27.476,
+        29.318,
+        30.776,
+        31.843,
+        28.729,
+        28.068
+      ],
+      "LatencySummary": {
+        "P50Millis": 29.21,
+        "P95Millis": 31.843,
+        "MeanMillis": 27.451100000000004
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 213938,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 237568
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 5222096,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 5226496
+      },
+      "PeakClientRSSBytes": 16400384,
+      "GitChildPeakRSSBytes": 0
+    },
+    {
+      "Scenario": "round-robin",
+      "Tool": "git",
+      "Repetition": 3,
+      "InitialCloneMillis": 107.907,
+      "InitialSeedSyncMillis": 0,
+      "LatencyMillis": [
+        51.54,
+        50.073,
+        49.698,
+        48.09,
+        48.592,
+        49.028,
+        51.323,
+        49.589,
+        47.104,
+        44.384,
+        52.846,
+        40.187,
+        40.605,
+        40.863,
+        43.07,
+        40.73,
+        41.431,
+        41.173,
+        42.013,
+        41.242
+      ],
+      "LatencySummary": {
+        "P50Millis": 47.104,
+        "P95Millis": 51.54,
+        "MeanMillis": 45.67904999999999
+      },
+      "DiskBeforeGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1276836,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 2998272
+      },
+      "DiskAfterGC": {
+        "PayloadLogicalBytes": 1638400,
+        "MetadataLogicalBytes": 1015836,
+        "PayloadAllocatedBytes": 1646592,
+        "MetadataAllocatedBytes": 1323008
+      },
+      "ServerDisk": {
+        "PayloadLogicalBytes": 0,
+        "MetadataLogicalBytes": 0,
+        "PayloadAllocatedBytes": 0,
+        "MetadataAllocatedBytes": 0
+      },
+      "PeakClientRSSBytes": 13942784,
+      "GitChildPeakRSSBytes": 7503872
+    }
+  ]
+}

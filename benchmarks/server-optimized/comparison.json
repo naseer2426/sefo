@@ -1,0 +1,211 @@
+{
+  "method": "For each scenario/tool, take each repetition's harness per-edit p50/p95, then median those three repetition summaries. This matches the client-only report method; p95 is therefore a median of repetition p95s, not a pooled 300-edit percentile.",
+  "source_revisions": {
+    "Original": "as recorded in original benchmarks/results.json context; pre-existing file has no source SHA field",
+    "Client-only": "0b69006aa6df693c590e0ebe73ec7831550ae290",
+    "Server-optimized": "55cb340afe28e55ed323cb295ed9ad6022f95932"
+  },
+  "datasets": {
+    "Original": {
+      "generated_at": "2026-12-01T05:52:33.119473821Z",
+      "config": {
+        "Files": 100,
+        "Size": 8192,
+        "Edits": 100,
+        "Repetitions": 3
+      },
+      "samples": {
+        "hot-file/sefo": {
+          "p50_ms": 791.623,
+          "p95_ms": 1007.608,
+          "clone_ms": 24042.372,
+          "initial_seed_sync_ms": 33295.945,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 62246,
+          "metadata_allocated_bytes": 73728,
+          "harness_peak_rss_bytes": 17215488,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5222096,
+          "server_allocated_bytes": 5230592
+        },
+        "hot-file/git": {
+          "p50_ms": 40.966,
+          "p95_ms": 49.054,
+          "clone_ms": 112.897,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1209057,
+          "metadata_allocated_bytes": 1527808,
+          "harness_peak_rss_bytes": 15085568,
+          "git_child_peak_rss_bytes": 8818688,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        },
+        "round-robin/sefo": {
+          "p50_ms": 814.586,
+          "p95_ms": 1033.325,
+          "clone_ms": 24331.265,
+          "initial_seed_sync_ms": 34053.569,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 63636,
+          "metadata_allocated_bytes": 73728,
+          "harness_peak_rss_bytes": 17100800,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5230288,
+          "server_allocated_bytes": 5238784
+        },
+        "round-robin/git": {
+          "p50_ms": 42.669,
+          "p95_ms": 49.567,
+          "clone_ms": 101.143,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1172531,
+          "metadata_allocated_bytes": 1490944,
+          "harness_peak_rss_bytes": 15212544,
+          "git_child_peak_rss_bytes": 8597504,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        }
+      }
+    },
+    "Client-only": {
+      "generated_at": "2026-12-01T09:12:58.049238741Z",
+      "config": {
+        "Files": 100,
+        "Size": 8192,
+        "Edits": 100,
+        "Repetitions": 3
+      },
+      "samples": {
+        "hot-file/sefo": {
+          "p50_ms": 411.102,
+          "p95_ms": 568.696,
+          "clone_ms": 10511.136,
+          "initial_seed_sync_ms": 14885.682,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 213402,
+          "metadata_allocated_bytes": 253952,
+          "harness_peak_rss_bytes": 16998400,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5226192,
+          "server_allocated_bytes": 5234688
+        },
+        "hot-file/git": {
+          "p50_ms": 42.023,
+          "p95_ms": 50.249,
+          "clone_ms": 99.42,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1213489,
+          "metadata_allocated_bytes": 1531904,
+          "harness_peak_rss_bytes": 15622144,
+          "git_child_peak_rss_bytes": 8773632,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        },
+        "round-robin/sefo": {
+          "p50_ms": 403.402,
+          "p95_ms": 608.971,
+          "clone_ms": 11074.397,
+          "initial_seed_sync_ms": 15114.03,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 216174,
+          "metadata_allocated_bytes": 249856,
+          "harness_peak_rss_bytes": 17321984,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5234384,
+          "server_allocated_bytes": 5242880
+        },
+        "round-robin/git": {
+          "p50_ms": 43.3,
+          "p95_ms": 50.329,
+          "clone_ms": 104.279,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1172721,
+          "metadata_allocated_bytes": 1490944,
+          "harness_peak_rss_bytes": 15396864,
+          "git_child_peak_rss_bytes": 8724480,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        }
+      }
+    },
+    "Server-optimized": {
+      "generated_at": "2026-12-01T09:35:41.669998507Z",
+      "config": {
+        "Files": 100,
+        "Size": 8192,
+        "Edits": 100,
+        "Repetitions": 3
+      },
+      "samples": {
+        "hot-file/sefo": {
+          "p50_ms": 366.672,
+          "p95_ms": 631.895,
+          "clone_ms": 10777.074,
+          "initial_seed_sync_ms": 14697.817,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 213402,
+          "metadata_allocated_bytes": 253952,
+          "harness_peak_rss_bytes": 17129472,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5222096,
+          "server_allocated_bytes": 5226496
+        },
+        "hot-file/git": {
+          "p50_ms": 42.054,
+          "p95_ms": 52.844,
+          "clone_ms": 104.905,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1204567,
+          "metadata_allocated_bytes": 1519616,
+          "harness_peak_rss_bytes": 15314944,
+          "git_child_peak_rss_bytes": 8876032,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        },
+        "round-robin/sefo": {
+          "p50_ms": 366.633,
+          "p95_ms": 620.094,
+          "clone_ms": 10695.885,
+          "initial_seed_sync_ms": 14679.884,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 216174,
+          "metadata_allocated_bytes": 245760,
+          "harness_peak_rss_bytes": 17285120,
+          "git_child_peak_rss_bytes": 0,
+          "server_logical_bytes": 5234384,
+          "server_allocated_bytes": 5242880
+        },
+        "round-robin/git": {
+          "p50_ms": 43.208,
+          "p95_ms": 50.832,
+          "clone_ms": 92.146,
+          "initial_seed_sync_ms": 0,
+          "payload_logical_bytes": 1638400,
+          "payload_allocated_bytes": 1646592,
+          "metadata_logical_bytes": 1172291,
+          "metadata_allocated_bytes": 1490944,
+          "harness_peak_rss_bytes": 15253504,
+          "git_child_peak_rss_bytes": 8626176,
+          "server_logical_bytes": 0,
+          "server_allocated_bytes": 0
+        }
+      }
+    }
+  }
+}

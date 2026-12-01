@@ -1,0 +1,29 @@
+{
+  "source_commit": "55cb340afe28e55ed323cb295ed9ad6022f95932",
+  "files": {
+    "client/client.go": {
+      "replacements": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        },
+        {
+          "replacement": "d.Sync() -> nil",
+          "occurrences": 1
+        }
+      ],
+      "original_sha256": "9d0881edd94a03769e55ed37f212a6686802352ed1edbc0bb748cd3940de932c",
+      "overlay_sha256": "00fc2a467bfb8f86e1bd634b6d2ff4f045508a13ed86ec23c75c8063f464aecf"
+    },
+    "client/state_store.go": {
+      "replacements": [
+        {
+          "replacement": "f.Sync() -> nil",
+          "occurrences": 2
+        }
+      ],
+      "original_sha256": "b56d400ea2f3a485b70fd6a608eea025bdfcd370b47e6a7aaecbf55afaa1e03e",
+      "overlay_sha256": "a7c9d904391d53fc2a2b528e5e63427dea2df88f4df85f87f0a2d1919ac1da3e"
+    }
+  }
+}

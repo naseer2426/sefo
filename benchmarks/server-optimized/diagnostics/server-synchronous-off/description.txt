@@ -1,0 +1,4 @@
+UNSAFE DIAGNOSTIC ONLY. Not equivalent reliability; skipped flushes remove sudden-power-loss guarantees.
+SQLite synchronous FULL changed to OFF; WAL/journal mode and application logic retained.
+Hash verification remains enabled; no fault-robustness claim is made.
+This isolates storage-barrier cost; remaining time includes hashing, JSON, HTTP, merge/database work, scheduling, and other filesystem operations.

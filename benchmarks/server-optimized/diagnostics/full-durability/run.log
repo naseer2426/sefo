@@ -1,0 +1,13 @@
+running sefo hot-file repetition 1
+running git hot-file repetition 1
+running sefo round-robin repetition 1
+running git round-robin repetition 1
+running sefo hot-file repetition 2
+running git hot-file repetition 2
+running sefo round-robin repetition 2
+running git round-robin repetition 2
+running sefo hot-file repetition 3
+running git hot-file repetition 3
+running sefo round-robin repetition 3
+running git round-robin repetition 3
+wrote /home/naseer/Desktop/projects/sefo/benchmarks/server-optimized/diagnostics/full-durability/results.json (12 samples)

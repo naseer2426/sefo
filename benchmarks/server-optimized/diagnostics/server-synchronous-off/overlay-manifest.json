@@ -1,0 +1,11 @@
+{
+  "source_commit": "55cb340afe28e55ed323cb295ed9ad6022f95932",
+  "files": {
+    "internal/server/server.go": {
+      "replacement": "synchronous(FULL) -> synchronous(OFF)",
+      "occurrences": 1,
+      "original_sha256": "4eb01b404bfda2115a2a68b46b78ee79657425aee897b9e11cd733e89c77d86d",
+      "overlay_sha256": "e88728bca1f2cdbabd655bbecf579e31d358ec4c7b284e8af638ee948946fbcd"
+    }
+  }
+}
