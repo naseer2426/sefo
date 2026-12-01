@@ -2,16 +2,17 @@
 package protocol
 
 type File struct {
-	ID string `json:"id"`
-	Path string `json:"path"`
-	Revision int64 `json:"revision"`
-	Hash string `json:"hash"`
-	Deleted bool `json:"deleted"`
+	ID       string `json:"id"`
+	Path     string `json:"path"`
+	Revision int64  `json:"revision"`
+	Hash     string `json:"hash"`
+	Deleted  bool   `json:"deleted"`
 }
 
 type Manifest struct {
-	Cursor int64 `json:"cursor"`
-	Files []File `json:"files"`
+	More   bool   `json:"more,omitempty"`
+	Cursor int64  `json:"cursor"`
+	Files  []File `json:"files"`
 }
 
 type Version struct {
@@ -20,19 +21,19 @@ type Version struct {
 }
 
 type Submit struct {
-	ClientID string `json:"client_id"`
-	Sequence int64 `json:"sequence"` // monotonically increasing per client/file
-	FileID string `json:"file_id"`
-	BaseRevision int64 `json:"base_revision"`
-	Path string `json:"path"`
-	Content []byte `json:"content"`
-	Deleted bool `json:"deleted"`
+	ClientID     string `json:"client_id"`
+	Sequence     int64  `json:"sequence"` // monotonically increasing per client/file
+	FileID       string `json:"file_id"`
+	BaseRevision int64  `json:"base_revision"`
+	Path         string `json:"path"`
+	Content      []byte `json:"content"`
+	Deleted      bool   `json:"deleted"`
 }
 
 type Ack struct {
 	ClientID string `json:"client_id"`
-	FileID string `json:"file_id"`
-	Revision int64 `json:"revision"`
+	FileID   string `json:"file_id"`
+	Revision int64  `json:"revision"`
 }
 
 type Error struct {

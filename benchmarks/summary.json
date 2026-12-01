@@ -1,0 +1,50 @@
+{
+  "hot-file": {
+    "sefo": {
+      "median": 789.571,
+      "p95": 1053.901,
+      "metadata": 62246,
+      "allocated": 73728,
+      "payload": 1638400,
+      "rss": 17338368,
+      "git_rss": 0,
+      "clone": 24042.372,
+      "server": 5222096
+    },
+    "git": {
+      "median": 40.9925,
+      "p95": 49.236,
+      "metadata": 1209057,
+      "allocated": 1527808,
+      "payload": 1638400,
+      "rss": 15798272,
+      "git_rss": 9121792,
+      "clone": 112.897,
+      "server": 0
+    }
+  },
+  "round-robin": {
+    "sefo": {
+      "median": 813.8295,
+      "p95": 1033.325,
+      "metadata": 63636,
+      "allocated": 73728,
+      "payload": 1638400,
+      "rss": 17162240,
+      "git_rss": 0,
+      "clone": 24331.265,
+      "server": 5230288
+    },
+    "git": {
+      "median": 42.361999999999995,
+      "p95": 49.371,
+      "metadata": 1172531,
+      "allocated": 1490944,
+      "payload": 1638400,
+      "rss": 15327232,
+      "git_rss": 8728576,
+      "clone": 101.143,
+      "server": 0
+    }
+  }
+}

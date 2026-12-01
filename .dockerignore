@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+data
+**/.sefo
+**/node_modules
+obsidian-plugin
+benchmarks
+docs
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*_test.go

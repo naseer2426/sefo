@@ -1,0 +1,6 @@
+[
+  {"name":"disjoint-lines","base":"alpha\nbeta\ngamma\n","current":"ALPHA\nbeta\ngamma\n","incoming":"alpha\nbeta\nGAMMA\n","merged":"ALPHA\nbeta\nGAMMA\n"},
+  {"name":"overlap-incoming-wins","base":"alpha\nbeta\ngamma\n","current":"alpha\nserver\ngamma\n","incoming":"alpha\nclient\ngamma\n","merged":"alpha\nclient\ngamma\n"},
+  {"name":"identical-common-change-once","base":"a\nb\n","current":"a\nB\n","incoming":"a\nB\n","merged":"a\nB\n"},
+  {"name":"append-disjoint-from-prior-line-edit","base":"a\nb\n","current":"A\nb\n","incoming":"a\nb\nc\n","merged":"A\nb\nc\n"}
+]
