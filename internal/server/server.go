@@ -232,7 +232,7 @@ func (s *Server) manifest(w http.ResponseWriter, r *http.Request, vault string) 
 		if r.URL.Query().Get("preview") == "true" {
 			continue
 		}
-		_, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM acks WHERE client_id=? AND file_id=? AND revision>=?) AND NOT EXISTS(SELECT 1 FROM offers WHERE client_id=? AND file_id=? AND revision=?) ON CONFLICT(client_id,file_id) DO UPDATE SET revision=excluded.revision`, cid, f.ID, f.Revision, cid, f.ID, f.Revision, cid, f.ID, f.Revision)
+		_, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM acks WHERE client_id=? AND file_id=? AND revision>=?) AND NOT EXISTS(SELECT 1 FROM offers WHERE client_id=? AND file_id=?) ON CONFLICT(client_id,file_id) DO NOTHING`, cid, f.ID, f.Revision, cid, f.ID, f.Revision, cid, f.ID)
 		if e != nil {
 			break
 		}
@@ -504,7 +504,21 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request, vault string) {
 		writeErr(w, 500, "storage error")
 		return
 	}
-	if _, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision) VALUES(?,?,?) ON CONFLICT(client_id,file_id) DO UPDATE SET revision=excluded.revision`, in.ClientID, in.FileID, next); e != nil {
+	if _, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision) VALUES(?,?,?) ON CONFLICT(client_id,file_id) DO NOTHING`, in.ClientID, in.FileID, next); e != nil {
+		writeErr(w, 500, "storage error")
+		return
+	}
+	// Known receivers can be offered this head during the submit transaction.
+	// Existing offers remain immutable until their receiver acknowledges them.
+	if _, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision)
+		SELECT clients.client_id,?,? FROM (
+			SELECT client_id FROM acks WHERE file_id=?
+			UNION SELECT client_id FROM submissions WHERE file_id=?
+		) clients
+		WHERE clients.client_id<>?
+		AND NOT EXISTS(SELECT 1 FROM acks WHERE client_id=clients.client_id AND file_id=? AND revision>=?)
+		AND NOT EXISTS(SELECT 1 FROM offers WHERE client_id=clients.client_id AND file_id=?)
+		ON CONFLICT(client_id,file_id) DO NOTHING`, in.FileID, next, in.FileID, in.FileID, in.ClientID, in.FileID, next, in.FileID); e != nil {
 		writeErr(w, 500, "storage error")
 		return
 	}
@@ -567,18 +581,35 @@ func (s *Server) ack(w http.ResponseWriter, r *http.Request, vault string) {
 	defer tx.Rollback()
 	var offered int
 	e = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM offers WHERE client_id=? AND file_id=? AND revision=?) OR EXISTS(SELECT 1 FROM submissions WHERE client_id=? AND file_id=? AND revision=?) OR EXISTS(SELECT 1 FROM acks WHERE client_id=? AND file_id=? AND revision=?)`, in.ClientID, in.FileID, in.Revision, in.ClientID, in.FileID, in.Revision, in.ClientID, in.FileID, in.Revision).Scan(&offered)
-	if e != nil || offered == 0 {
-		writeErr(w, 409, "revision was not offered")
+	if e != nil {
+		writeErr(w, 500, "storage error")
 		return
 	}
 	var old int64
-	e = tx.QueryRowContext(r.Context(), `SELECT revision FROM acks WHERE client_id=? AND file_id=?`, in.ClientID, in.FileID).Scan(&old)
-	if e != nil && e != sql.ErrNoRows {
+	ackErr := tx.QueryRowContext(r.Context(), `SELECT revision FROM acks WHERE client_id=? AND file_id=?`, in.ClientID, in.FileID).Scan(&old)
+	if ackErr != nil && ackErr != sql.ErrNoRows {
 		writeErr(w, 500, "storage error")
 		return
 	}
 	if in.Revision < old {
 		writeErr(w, 409, "acknowledgement regressed")
+		return
+	}
+	duplicateWithStaleOffer := false
+	if in.Revision == old && ackErr == nil {
+		var stale int
+		if e = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM offers WHERE client_id=? AND file_id=? AND revision<=?)`, in.ClientID, in.FileID, in.Revision).Scan(&stale); e != nil {
+			writeErr(w, 500, "storage error")
+			return
+		}
+		if stale == 0 {
+			w.WriteHeader(204)
+			return
+		}
+		duplicateWithStaleOffer = true
+	}
+	if offered == 0 && !duplicateWithStaleOffer {
+		writeErr(w, 409, "revision was not offered")
 		return
 	}
 	if _, e = tx.ExecContext(r.Context(), `INSERT INTO acks(client_id,file_id,revision) VALUES(?,?,?) ON CONFLICT(client_id,file_id) DO UPDATE SET revision=excluded.revision`, in.ClientID, in.FileID, in.Revision); e != nil {
@@ -588,6 +619,17 @@ func (s *Server) ack(w http.ResponseWriter, r *http.Request, vault string) {
 	if _, e = tx.ExecContext(r.Context(), `DELETE FROM offers WHERE client_id=? AND file_id=? AND revision<=?`, in.ClientID, in.FileID, in.Revision); e != nil {
 		writeErr(w, 500, "storage error")
 		return
+	}
+	var head int64
+	if e = tx.QueryRowContext(r.Context(), `SELECT revision FROM heads WHERE file_id=?`, in.FileID).Scan(&head); e != nil && e != sql.ErrNoRows {
+		writeErr(w, 500, "storage error")
+		return
+	}
+	if head > in.Revision {
+		if _, e = tx.ExecContext(r.Context(), `INSERT INTO offers(client_id,file_id,revision) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM offers WHERE client_id=? AND file_id=?) ON CONFLICT(client_id,file_id) DO NOTHING`, in.ClientID, in.FileID, head, in.ClientID, in.FileID); e != nil {
+			writeErr(w, 500, "storage error")
+			return
+		}
 	}
 	if e = gc(tx, in.FileID); e != nil {
 		writeErr(w, 500, "storage error")

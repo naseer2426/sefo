@@ -1,0 +1,1053 @@
+{
+  "trace_directory": "/tmp/sefo-profile-optimized",
+  "marker_edits": 20,
+  "traced_wall_timing_ms": {
+    "WriteMillis": {
+      "median_ms": 0.8049999999999999,
+      "p95_ms": 1.126
+    },
+    "SourceSyncMillis": {
+      "median_ms": 363.6685,
+      "p95_ms": 554.824
+    },
+    "ReceiverSyncMillis": {
+      "median_ms": 272.109,
+      "p95_ms": 308.776
+    },
+    "TotalMillis": {
+      "median_ms": 651.8725715,
+      "p95_ms": 830.574181
+    }
+  },
+  "client_syscalls_total": {
+    "openat": {
+      "count": 4644,
+      "seconds": 0.12377799999999756,
+      "max_seconds": 0.000292
+    },
+    "client_directory_fsync": {
+      "count": 248,
+      "seconds": 3.468386999999997,
+      "max_seconds": 0.143716
+    },
+    "other_fsync": {
+      "count": 4,
+      "seconds": 0.081549,
+      "max_seconds": 0.034195
+    },
+    "write": {
+      "count": 491,
+      "seconds": 0.02268499999999999,
+      "max_seconds": 0.000112
+    },
+    "client_state_file_fsync": {
+      "count": 648,
+      "seconds": 19.273759000000013,
+      "max_seconds": 0.431256
+    },
+    "renameat": {
+      "count": 63,
+      "seconds": 0.0042109999999999995,
+      "max_seconds": 0.000105
+    },
+    "note_fsync": {
+      "count": 120,
+      "seconds": 1.897701,
+      "max_seconds": 0.176613
+    },
+    "client_note_file_fsync": {
+      "count": 120,
+      "seconds": 1.80604,
+      "max_seconds": 0.186898
+    }
+  },
+  "server_syscalls_total": {
+    "openat": {
+      "count": 5,
+      "seconds": 0.000124,
+      "max_seconds": 3.2e-05
+    },
+    "pwrite64": {
+      "count": 2458,
+      "seconds": 0.06881199999999991,
+      "max_seconds": 7.6e-05
+    },
+    "sqlite_fsync": {
+      "count": 398,
+      "seconds": 14.484829000000005,
+      "max_seconds": 0.485996
+    },
+    "other_fsync": {
+      "count": 2,
+      "seconds": 0.017519,
+      "max_seconds": 0.01073
+    },
+    "write": {
+      "count": 345,
+      "seconds": 0.015297999999999999,
+      "max_seconds": 0.000122
+    }
+  },
+  "per_edit_trace_overlaps": [
+    {
+      "edit": 1,
+      "start": 1796116873.3443556,
+      "end": 1796116873.9772344,
+      "client_syscalls": {
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.17707610130310059
+        },
+        "write": {
+          "count": 4,
+          "seconds": 0.0001709461212158203
+        },
+        "openat": {
+          "count": 171,
+          "seconds": 0.003828287124633789
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001380443572998047
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.022161006927490234
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.011584043502807617
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 17,
+          "seconds": 0.0004379749298095703
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.14612603187561035
+        },
+        "write": {
+          "count": 5,
+          "seconds": 0.00017380714416503906
+        }
+      }
+    },
+    {
+      "edit": 2,
+      "start": 1796116873.9774685,
+      "end": 1796116874.6373334,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0002830028533935547
+        },
+        "openat": {
+          "count": 192,
+          "seconds": 0.005018472671508789
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.22440791130065918
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00013208389282226562
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.025758981704711914
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008054971694946289
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.489059448242188e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 18,
+          "seconds": 0.0005359649658203125
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.08645892143249512
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.00017309188842773438
+        }
+      }
+    },
+    {
+      "edit": 3,
+      "start": 1796116874.6375186,
+      "end": 1796116875.2878897,
+      "client_syscalls": {
+        "write": {
+          "count": 8,
+          "seconds": 0.0003368854522705078
+        },
+        "openat": {
+          "count": 187,
+          "seconds": 0.004681587219238281
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.23041224479675293
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00012803077697753906
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02073812484741211
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008033990859985352
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.202957153320312e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0005588531494140625
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.07932615280151367
+        },
+        "write": {
+          "count": 9,
+          "seconds": 0.0003879070281982422
+        }
+      }
+    },
+    {
+      "edit": 4,
+      "start": 1796116875.288063,
+      "end": 1796116876.0345159,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0002579689025878906
+        },
+        "openat": {
+          "count": 190,
+          "seconds": 0.004574298858642578
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.23985600471496582
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00013208389282226562
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.040023088455200195
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.019144058227539062
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 16,
+          "seconds": 0.0004467964172363281
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.15215802192687988
+        },
+        "write": {
+          "count": 4,
+          "seconds": 0.00014472007751464844
+        }
+      }
+    },
+    {
+      "edit": 5,
+      "start": 1796116876.0347266,
+      "end": 1796116876.8653007,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0002510547637939453
+        },
+        "openat": {
+          "count": 189,
+          "seconds": 0.005306243896484375
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.35621094703674316
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001380443572998047
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.026170969009399414
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.00789499282836914
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.298324584960938e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 23,
+          "seconds": 0.0006299018859863281
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.1031649112701416
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0003237724304199219
+        }
+      }
+    },
+    {
+      "edit": 6,
+      "start": 1796116876.8654854,
+      "end": 1796116877.4550078,
+      "client_syscalls": {
+        "write": {
+          "count": 8,
+          "seconds": 0.00039315223693847656
+        },
+        "openat": {
+          "count": 182,
+          "seconds": 0.004251956939697266
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.18348121643066406
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001289844512939453
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02182793617248535
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.007877111434936523
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 8.702278137207031e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 26,
+          "seconds": 0.0005841255187988281
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.08740115165710449
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.0002110004425048828
+        }
+      }
+    },
+    {
+      "edit": 7,
+      "start": 1796116877.455178,
+      "end": 1796116878.1456802,
+      "client_syscalls": {
+        "write": {
+          "count": 7,
+          "seconds": 0.0003039836883544922
+        },
+        "openat": {
+          "count": 187,
+          "seconds": 0.004441738128662109
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.2401435375213623
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00013303756713867188
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02629995346069336
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.0076351165771484375
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 5.3882598876953125e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 18,
+          "seconds": 0.0004954338073730469
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.13406801223754883
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.0002257823944091797
+        }
+      }
+    },
+    {
+      "edit": 8,
+      "start": 1796116878.1458757,
+      "end": 1796116878.79925,
+      "client_syscalls": {
+        "write": {
+          "count": 8,
+          "seconds": 0.00033473968505859375
+        },
+        "openat": {
+          "count": 190,
+          "seconds": 0.005181550979614258
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.1894693374633789
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00014400482177734375
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.017544984817504883
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.00785207748413086
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.393692016601562e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 17,
+          "seconds": 0.0005180835723876953
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.12729692459106445
+        },
+        "write": {
+          "count": 9,
+          "seconds": 0.00033974647521972656
+        }
+      }
+    },
+    {
+      "edit": 9,
+      "start": 1796116878.7994342,
+      "end": 1796116879.4484165,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0003027915954589844
+        },
+        "openat": {
+          "count": 178,
+          "seconds": 0.004463911056518555
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.22635388374328613
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00010895729064941406
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.017554044723510742
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008008956909179688
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.894371032714844e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0006489753723144531
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.07306504249572754
+        },
+        "write": {
+          "count": 8,
+          "seconds": 0.0003528594970703125
+        }
+      }
+    },
+    {
+      "edit": 10,
+      "start": 1796116879.448585,
+      "end": 1796116880.0490808,
+      "client_syscalls": {
+        "write": {
+          "count": 7,
+          "seconds": 0.0003190040588378906
+        },
+        "openat": {
+          "count": 179,
+          "seconds": 0.004431486129760742
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.18966412544250488
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001270771026611328
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.021196842193603516
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008100032806396484
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.107589721679688e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 17,
+          "seconds": 0.00044155120849609375
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.09607172012329102
+        },
+        "write": {
+          "count": 5,
+          "seconds": 0.000202178955078125
+        }
+      }
+    },
+    {
+      "edit": 11,
+      "start": 1796116880.0492864,
+      "end": 1796116880.7319956,
+      "client_syscalls": {
+        "write": {
+          "count": 10,
+          "seconds": 0.0004489421844482422
+        },
+        "openat": {
+          "count": 174,
+          "seconds": 0.004984140396118164
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.23756814002990723
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00014591217041015625
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.026047945022583008
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008105993270874023
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.107589721679688e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 19,
+          "seconds": 0.0005037784576416016
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.08970212936401367
+        },
+        "write": {
+          "count": 8,
+          "seconds": 0.0003571510314941406
+        }
+      }
+    },
+    {
+      "edit": 12,
+      "start": 1796116880.7321842,
+      "end": 1796116881.9157255,
+      "client_syscalls": {
+        "openat": {
+          "count": 168,
+          "seconds": 0.004545927047729492
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.00028705596923828125
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.4047837257385254
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00012993812561035156
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.021119117736816406
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.009243011474609375
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 5.3882598876953125e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 21,
+          "seconds": 0.0005602836608886719
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.42832517623901367
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.0003108978271484375
+        }
+      }
+    },
+    {
+      "edit": 13,
+      "start": 1796116881.9158883,
+      "end": 1796116882.5706124,
+      "client_syscalls": {
+        "write": {
+          "count": 5,
+          "seconds": 0.00021696090698242188
+        },
+        "openat": {
+          "count": 177,
+          "seconds": 0.005252361297607422
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.19492793083190918
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00013899803161621094
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02069687843322754
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.0076100826263427734
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.298324584960938e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0005152225494384766
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.1003720760345459
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0003261566162109375
+        }
+      }
+    },
+    {
+      "edit": 14,
+      "start": 1796116882.570776,
+      "end": 1796116883.199134,
+      "client_syscalls": {
+        "write": {
+          "count": 10,
+          "seconds": 0.0004794597625732422
+        },
+        "openat": {
+          "count": 173,
+          "seconds": 0.0044248104095458984
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.1808149814605713
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001308917999267578
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02023601531982422
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.00803995132446289
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.107589721679688e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 19,
+          "seconds": 0.000614166259765625
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.09944510459899902
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0003509521484375
+        }
+      }
+    },
+    {
+      "edit": 15,
+      "start": 1796116883.1993253,
+      "end": 1796116883.787394,
+      "client_syscalls": {
+        "write": {
+          "count": 7,
+          "seconds": 0.0003364086151123047
+        },
+        "openat": {
+          "count": 184,
+          "seconds": 0.004858970642089844
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.16835403442382812
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.0001289844512939453
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.020715951919555664
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.007595062255859375
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 18,
+          "seconds": 0.00048804283142089844
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.08381772041320801
+        },
+        "write": {
+          "count": 10,
+          "seconds": 0.000354766845703125
+        }
+      }
+    },
+    {
+      "edit": 16,
+      "start": 1796116883.7875683,
+      "end": 1796116884.393622,
+      "client_syscalls": {
+        "write": {
+          "count": 8,
+          "seconds": 0.0003440380096435547
+        },
+        "openat": {
+          "count": 185,
+          "seconds": 0.004307746887207031
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.1935100555419922
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00011110305786132812
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.028733015060424805
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008177995681762695
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.298324584960938e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0004971027374267578
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.08679795265197754
+        },
+        "write": {
+          "count": 6,
+          "seconds": 0.0002970695495605469
+        }
+      }
+    },
+    {
+      "edit": 17,
+      "start": 1796116884.3938138,
+      "end": 1796116885.0705948,
+      "client_syscalls": {
+        "write": {
+          "count": 9,
+          "seconds": 0.00048804283142089844
+        },
+        "openat": {
+          "count": 193,
+          "seconds": 0.005132913589477539
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.18511462211608887
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00012111663818359375
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.029325008392333984
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.008155107498168945
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 9.107589721679688e-05
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 19,
+          "seconds": 0.0005233287811279297
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.1340651512145996
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0003399848937988281
+        }
+      }
+    },
+    {
+      "edit": 18,
+      "start": 1796116885.070755,
+      "end": 1796116885.688014,
+      "client_syscalls": {
+        "write": {
+          "count": 7,
+          "seconds": 0.0003190040588378906
+        },
+        "openat": {
+          "count": 187,
+          "seconds": 0.005000591278076172
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.17427730560302734
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00014495849609375
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.02190995216369629
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.007989883422851562
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0005316734313964844
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.094451904296875
+        },
+        "write": {
+          "count": 9,
+          "seconds": 0.00041031837463378906
+        }
+      }
+    },
+    {
+      "edit": 19,
+      "start": 1796116885.688177,
+      "end": 1796116886.276919,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0003428459167480469
+        },
+        "openat": {
+          "count": 194,
+          "seconds": 0.004603147506713867
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.1713099479675293
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00015592575073242188
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.0220489501953125
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.007843017578125
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 20,
+          "seconds": 0.0005497932434082031
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.09782695770263672
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0002689361572265625
+        }
+      }
+    },
+    {
+      "edit": 20,
+      "start": 1796116886.2770803,
+      "end": 1796116886.9484866,
+      "client_syscalls": {
+        "write": {
+          "count": 6,
+          "seconds": 0.0002770423889160156
+        },
+        "openat": {
+          "count": 167,
+          "seconds": 0.00455784797668457
+        },
+        "client_state_file_fsync": {
+          "count": 7,
+          "seconds": 0.22414827346801758
+        },
+        "note_fsync": {
+          "count": 1,
+          "seconds": 0.00012493133544921875
+        },
+        "client_directory_fsync": {
+          "count": 2,
+          "seconds": 0.018620014190673828
+        },
+        "client_note_file_fsync": {
+          "count": 1,
+          "seconds": 0.0076749324798583984
+        },
+        "renameat": {
+          "count": 1,
+          "seconds": 0.0001049041748046875
+        }
+      },
+      "server_syscalls": {
+        "pwrite64": {
+          "count": 17,
+          "seconds": 0.0004489421844482422
+        },
+        "sqlite_fsync": {
+          "count": 4,
+          "seconds": 0.10913586616516113
+        },
+        "write": {
+          "count": 7,
+          "seconds": 0.0003407001495361328
+        }
+      }
+    }
+  ]
+}

@@ -42,7 +42,7 @@ def scan(path, windows=()):
 def classify(name,args):
     key=name
     if name in ('fsync','fdatasync'):
-        if 'state.json' in args or '/.sefo/.sefo-tmp-' in args: key='client_state_file_'+name
+        if 'state.json' in args or '/.sefo/state.0' in args or '/.sefo/state.1' in args or '/.sefo/.sefo-tmp-' in args: key='client_state_file_'+name
         elif '/.sefo>' in args or args.rstrip().endswith('/a>') or args.rstrip().endswith('/b>'): key='client_directory_'+name
         elif 'note-' in args: key='note_'+name
         elif '.sefo-tmp-' in args: key='client_note_file_'+name

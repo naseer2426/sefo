@@ -90,6 +90,59 @@ func TestManifestOfferRemainsFetchable(t *testing.T) {
 	}
 }
 
+func TestKnownReceiverPreofferAndAckDrain(t *testing.T) {
+	s, h := testServer(t)
+	first := submitOK(t, h, "v", protocol.Submit{ClientID: "a", FileID: "f", Sequence: 1, Path: "a.md", Content: []byte("one")})
+	if st, _ := call(t, h, "POST", "/v1/vaults/v/ack", protocol.Ack{ClientID: "a", FileID: "f", Revision: first.Revision}, true); st != 204 {
+		t.Fatal(st)
+	}
+	second := submitOK(t, h, "v", protocol.Submit{ClientID: "a", FileID: "f", Sequence: 2, BaseRevision: 1, Path: "a.md", Content: []byte("two")})
+	if _, b := call(t, h, "GET", "/v1/vaults/v/manifest?client_id=a", nil, true); len(b) == 0 {
+		t.Fatal("empty manifest")
+	}
+	// Receiver a has an ack record, so a second known receiver is needed; b is
+	// established by its own submission on this file, then source c advances.
+	submitOK(t, h, "v", protocol.Submit{ClientID: "b", FileID: "f", Sequence: 1, BaseRevision: 1, Path: "a.md", Content: []byte("b")})
+	if st, _ := call(t, h, "POST", "/v1/vaults/v/ack", protocol.Ack{ClientID: "b", FileID: "f", Revision: 3}, true); st != 204 {
+		t.Fatal(st)
+	}
+	third := submitOK(t, h, "v", protocol.Submit{ClientID: "c", FileID: "f", Sequence: 1, BaseRevision: 2, Path: "a.md", Content: []byte("three")})
+	var offer int64
+	if err := s.db.QueryRow(`SELECT revision FROM offers WHERE client_id='v:b' AND file_id='v:f'`).Scan(&offer); err != nil || offer != third.Revision {
+		t.Fatalf("preoffer=%d err=%v", offer, err)
+	}
+	if st, _ := call(t, h, "POST", "/v1/vaults/v/ack", protocol.Ack{ClientID: "b", FileID: "f", Revision: second.Revision + 1}, true); st != 204 {
+		t.Fatal(st)
+	}
+	if err := s.db.QueryRow(`SELECT revision FROM offers WHERE client_id='v:b' AND file_id='v:f'`).Scan(&offer); err != nil || offer != third.Revision {
+		t.Fatalf("successor=%d err=%v", offer, err)
+	}
+}
+
+func TestDuplicateAckDoesNotWrite(t *testing.T) {
+	s, h := testServer(t)
+	v := submitOK(t, h, "v", protocol.Submit{ClientID: "a", FileID: "f", Sequence: 1, Path: "a.md", Content: []byte("one")})
+	call(t, h, "GET", "/v1/vaults/v/manifest?client_id=b", nil, true)
+	ack := protocol.Ack{ClientID: "b", FileID: "f", Revision: v.Revision}
+	if st, _ := call(t, h, "POST", "/v1/vaults/v/ack", ack, true); st != 204 {
+		t.Fatal(st)
+	}
+	var before int64
+	if err := s.db.QueryRow(`SELECT total_changes()`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := call(t, h, "POST", "/v1/vaults/v/ack", ack, true); st != 204 {
+		t.Fatal(st)
+	}
+	var after int64
+	if err := s.db.QueryRow(`SELECT total_changes()`).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if before != after {
+		t.Fatalf("duplicate ACK wrote to DB: total_changes %d -> %d", before, after)
+	}
+}
+
 func TestCollisionNameStaysPortable(t *testing.T) {
 	_, h := testServer(t)
 	name := ""
